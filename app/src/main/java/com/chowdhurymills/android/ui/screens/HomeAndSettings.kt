@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun HomeScreen(
     staff: Staff,
-    @Suppress("UNUSED_PARAMETER") api: MillApi,
+    api: MillApi,
     onOpen: (String) -> Unit,
     onSignOutAsync: suspend () -> Unit,
 ) {
@@ -42,9 +42,9 @@ fun HomeScreen(
     }
     val title = if (eyebrow == "SR desk") "Your account book" else "Today’s mill desk"
     val lede = when (eyebrow) {
-        "Admin desk" -> "Post the chart, check a date, then open a ledger, the balances, or a new account."
-        "SR desk" -> "Open the ledger tied to your staff account. Receipts sit on the left and payments on the right."
-        else -> "The pages this role can open."
+        "Admin desk" -> "Accounts, shop, stock, and purchases your role can open — plus today’s summary."
+        "SR desk" -> "Open your ledger, place orders, and use the shop pages this role allows."
+        else -> "The Accounts and shop pages this role can open."
     }
     val cards = MillCatalog.cardsFor(staff)
     val webOnly = MillCatalog.hasWebOnlyPermissions(staff)
@@ -58,15 +58,18 @@ fun HomeScreen(
             scope.launch { onSignOutAsync() }
         },
     ) {
+        if (staff.staffType == "Admin") {
+            AdminHomeSummary(api)
+        }
         if (webOnly) {
             NoteBanner(
-                "Shop (orders, stock, purchase) and Settings stay on the web desk for now. " +
-                    "This phone app opens the Accounts ledger pages your role allows.",
+                "Settings (company, products, staff users, backup) stay on the web desk. " +
+                    "Accounts and shop pages your role allows are on this phone.",
             )
             Spacer(Modifier.height(12.dp))
         }
         if (cards.isEmpty()) {
-            NoteBanner("This role has no Accounts pages on the phone yet. Use the web app, or ask an admin to grant ledger permissions.")
+            NoteBanner("This role has no phone pages yet. Use the web app, or ask an admin to grant permissions.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 cards.forEach { card ->
@@ -140,7 +143,7 @@ fun StaffPlaceholderScreen(
     MillScaffold(
         eyebrow = "People",
         title = "Staff",
-        lede = "Staff, roles, shop, and settings stay on the web desk. Sign in as Admin at https://chowdhurymills.apps.grok.bot to manage people and permissions.",
+        lede = "Staff, roles, and settings stay on the web desk. Sign in as Admin at https://chowdhurymills.apps.grok.bot to manage people and permissions.",
         navLabels = navItemsFor(staff, onNavigate),
         onSignOut = onSignOut,
     ) {

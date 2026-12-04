@@ -2,7 +2,7 @@
 
 Android client for the [Chowdhury Mills](https://github.com/ovi-salman/chowdhury-mills) mustard-oil ledger.
 
-The phone talks to the same Next.js API the web app uses (`/api/login`, `/api/me`, posting, directory, ledger, balances, and the rest). Default **Server address** is the public mill `https://chowdhurymills.apps.grok.bot`. Override on the sign-in screen for a private LAN host (emulator example: `http://10.0.2.2:3210`).
+The phone talks to the same Next.js API the web app uses (Accounts ledger **and** shop: orders, stock, sales, purchases, reports). Default **Server address** is the public mill `https://chowdhurymills.apps.grok.bot`. Override on the sign-in screen for a private LAN host (emulator example: `http://10.0.2.2:3210`).
 
 ## Stack
 

@@ -17,16 +17,29 @@ import com.chowdhurymills.android.data.MillCatalog
 import com.chowdhurymills.android.data.SessionStore
 import com.chowdhurymills.android.data.Staff
 import com.chowdhurymills.android.ui.components.LoadingBox
+import com.chowdhurymills.android.ui.screens.ApproveOrdersScreen
 import com.chowdhurymills.android.ui.screens.BalancesScreen
+import com.chowdhurymills.android.ui.screens.CategoryStockScreen
+import com.chowdhurymills.android.ui.screens.CommissionScreen
 import com.chowdhurymills.android.ui.screens.CreateAccountScreen
+import com.chowdhurymills.android.ui.screens.CurrentStockScreen
+import com.chowdhurymills.android.ui.screens.CustomerLedgerScreen
 import com.chowdhurymills.android.ui.screens.DayScreen
+import com.chowdhurymills.android.ui.screens.DayStockScreen
 import com.chowdhurymills.android.ui.screens.DirectoryScreen
+import com.chowdhurymills.android.ui.screens.FinalSalesScreen
 import com.chowdhurymills.android.ui.screens.HomeScreen
 import com.chowdhurymills.android.ui.screens.LedgerScreen
 import com.chowdhurymills.android.ui.screens.LoginScreen
+import com.chowdhurymills.android.ui.screens.PlaceOrderScreen
 import com.chowdhurymills.android.ui.screens.PostingScreen
+import com.chowdhurymills.android.ui.screens.PurchaseEntryScreen
+import com.chowdhurymills.android.ui.screens.PurchasesReportScreen
+import com.chowdhurymills.android.ui.screens.SalesReportScreen
 import com.chowdhurymills.android.ui.screens.ServerSettingsScreen
+import com.chowdhurymills.android.ui.screens.SrDueScreen
 import com.chowdhurymills.android.ui.screens.StaffPlaceholderScreen
+import com.chowdhurymills.android.ui.screens.SuppliersScreen
 
 @Composable
 fun MillNavHost(api: MillApi, store: SessionStore) {
@@ -233,6 +246,71 @@ fun MillNavHost(api: MillApi, store: SessionStore) {
                 )
             }
         }
+        composable("place_order") {
+            Guarded(staff, "place_order", nav) { current ->
+                PlaceOrderScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("approve_orders") {
+            Guarded(staff, "approve_orders", nav) { current ->
+                ApproveOrdersScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("final_sales") {
+            Guarded(staff, "final_sales", nav) { current ->
+                FinalSalesScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("sales_report") {
+            Guarded(staff, "sales_report", nav) { current ->
+                SalesReportScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("commission") {
+            Guarded(staff, "commission", nav) { current ->
+                CommissionScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("purchase") {
+            Guarded(staff, "purchase", nav) { current ->
+                PurchaseEntryScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("purchases") {
+            Guarded(staff, "purchase_report", nav) { current ->
+                PurchasesReportScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("suppliers") {
+            Guarded(staff, "supplier_ledger", nav) { current ->
+                SuppliersScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("stock") {
+            Guarded(staff, "stock", nav) { current ->
+                DayStockScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("stock_current") {
+            Guarded(staff, "stock_current", nav) { current ->
+                CurrentStockScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("stock_category") {
+            Guarded(staff, "stock_category", nav) { current ->
+                CategoryStockScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("customer_ledger") {
+            Guarded(staff, "customer_ledger", nav) { current ->
+                CustomerLedgerScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
+        composable("sr_due") {
+            Guarded(staff, "sr_due", nav) { current ->
+                SrDueScreen(current, api, { nav.popBackStack() }, { signOut() }, { nav.navigate(it) })
+            }
+        }
     }
 }
 
@@ -269,14 +347,16 @@ fun navItemsFor(staff: Staff, onNavigate: (String) -> Unit): List<Pair<String, (
         "Home" to { onNavigate("home") },
         if (MillCatalog.allows(staff, "posting")) "Daily posting" to { onNavigate("posting") } else null,
         if (MillCatalog.allows(staff, "day")) "By date" to { onNavigate("day") } else null,
-        if (MillCatalog.allows(staff, "print")) "Print" to { onNavigate("print") } else null,
         if (MillCatalog.allows(staff, "directory")) "Directory" to { onNavigate("directory") } else null,
         if (MillCatalog.allows(staff, "ledger")) "Ledger" to { onNavigate("ledger") } else null,
-        if (MillCatalog.allows(staff, "range")) "Range" to { onNavigate("range") } else null,
-        if (MillCatalog.allows(staff, "balances")) "Balances" to { onNavigate("balances") } else null,
-        if (MillCatalog.allows(staff, "credit")) "Credit" to { onNavigate("credit") } else null,
-        if (MillCatalog.allows(staff, "create")) "New account" to { onNavigate("create") } else null,
         if (MillCatalog.allows(staff, "own_ledger")) "My account" to { onNavigate("own_ledger") } else null,
+        if (MillCatalog.allows(staff, "place_order")) "Place order" to { onNavigate("place_order") } else null,
+        if (MillCatalog.allows(staff, "approve_orders")) "Approve" to { onNavigate("approve_orders") } else null,
+        if (MillCatalog.allows(staff, "final_sales")) "Sales" to { onNavigate("final_sales") } else null,
+        if (MillCatalog.allows(staff, "stock_current")) "Stock" to { onNavigate("stock_current") } else null,
+        if (MillCatalog.allows(staff, "purchase")) "Purchase" to { onNavigate("purchase") } else null,
+        if (MillCatalog.allows(staff, "supplier_ledger")) "Suppliers" to { onNavigate("suppliers") } else null,
+        if (MillCatalog.allows(staff, "customer_ledger")) "Customers" to { onNavigate("customer_ledger") } else null,
         if (staff.staffType == "Admin") "Staff" to { onNavigate("staff") } else null,
     )
 }
