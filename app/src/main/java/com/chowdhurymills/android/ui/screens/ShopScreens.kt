@@ -397,16 +397,14 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    fun reload() {
-        scope.launch {
-            when (val result = api.orders("pending")) {
-                is ApiResult.Ok -> {
-                    orders = result.value.orders
-                    drivers = result.value.drivers
-                    transports = result.value.transports
-                }
-                is ApiResult.Err -> error = result.message
+    suspend fun reload() {
+        when (val result = api.orders("pending")) {
+            is ApiResult.Ok -> {
+                orders = result.value.orders
+                drivers = result.value.drivers
+                transports = result.value.transports
             }
+            is ApiResult.Err -> error = result.message
         }
     }
     LaunchedEffect(Unit) { reload() }
@@ -483,6 +481,8 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                             ) {
                                 is ApiResult.Ok -> {
                                     message = "Approved as sale #${result.value.id}."
+                                    // Drop the card immediately so it cannot be decided again while reload runs.
+                                    orders = orders.filterNot { it.id == order.id }
                                     reload()
                                 }
                                 is ApiResult.Err -> error = result.message
@@ -499,6 +499,7 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                             when (val result = api.decideOrder(ApproveOrderRequest(id = order.id, action = "reject"))) {
                                 is ApiResult.Ok -> {
                                     message = "Rejected order #${order.id}."
+                                    orders = orders.filterNot { it.id == order.id }
                                     reload()
                                 }
                                 is ApiResult.Err -> error = result.message
@@ -871,13 +872,21 @@ fun CustomerLedgerScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignO
     var total by remember { mutableStateOf(0.0) }
     var selected by remember { mutableStateOf<Long?>(null) }
     var ledger by remember { mutableStateOf<com.chowdhurymills.android.data.CustomerLedgerResponse?>(null) }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         when (val result = api.customerDues()) {
             is ApiResult.Ok -> {
                 customers = result.value.customers
                 total = result.value.total
             }
+            is ApiResult.Err -> error = result.message
+        }
+    }
+    // Keyed on selected so a newer tap cancels the previous ledger request.
+    LaunchedEffect(selected) {
+        val id = selected ?: return@LaunchedEffect
+        ledger = null
+        when (val result = api.customerLedger(id)) {
+            is ApiResult.Ok -> ledger = result.value
             is ApiResult.Err -> error = result.message
         }
     }
@@ -888,16 +897,9 @@ fun CustomerLedgerScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignO
                 "${c.name} · ${c.staffName}: ${formatAmount(c.due)}",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        selected = c.id
-                        scope.launch {
-                            when (val result = api.customerLedger(c.id)) {
-                                is ApiResult.Ok -> ledger = result.value
-                                is ApiResult.Err -> error = result.message
-                            }
-                        }
-                    }
+                    .clickable { selected = c.id }
                     .padding(vertical = 6.dp),
+                fontWeight = if (selected == c.id) FontWeight.Bold else FontWeight.Normal,
                 color = Olive,
             )
         }
