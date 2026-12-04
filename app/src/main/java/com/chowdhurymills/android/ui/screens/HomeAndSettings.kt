@@ -47,6 +47,7 @@ fun HomeScreen(
         else -> "The pages this role can open."
     }
     val cards = MillCatalog.cardsFor(staff)
+    val webOnly = MillCatalog.hasWebOnlyPermissions(staff)
 
     MillScaffold(
         eyebrow = eyebrow,
@@ -57,8 +58,15 @@ fun HomeScreen(
             scope.launch { onSignOutAsync() }
         },
     ) {
+        if (webOnly) {
+            NoteBanner(
+                "Shop (orders, stock, purchase) and Settings stay on the web desk for now. " +
+                    "This phone app opens the Accounts ledger pages your role allows.",
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         if (cards.isEmpty()) {
-            NoteBanner("This role has no pages yet. An admin can open some from Staff.")
+            NoteBanner("This role has no Accounts pages on the phone yet. Use the web app, or ask an admin to grant ledger permissions.")
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 cards.forEach { card ->
@@ -85,7 +93,7 @@ fun ServerSettingsScreen(
     MillScaffold(
         eyebrow = "Connection",
         title = "Mill server",
-        lede = "Point this app at the same Chowdhury Mills web server. Emulator default is http://10.0.2.2:3210. On a phone use your LAN or hosted address, for example http://192.168.1.10:3000.",
+        lede = "Default is the public mill at https://chowdhurymills.apps.grok.bot. Change only for a private LAN server (for example http://192.168.1.10:3000 or emulator http://10.0.2.2:3210).",
         navLabels = listOf("Back" to onBack),
     ) {
         MillTextField(url, { url = it; saved = false }, "Base URL")
@@ -95,6 +103,19 @@ fun ServerSettingsScreen(
             onClick = {
                 scope.launch {
                     store.setBaseUrl(url)
+                    store.clearSession()
+                    saved = true
+                }
+            },
+        )
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(
+            text = "Use public mill",
+            onClick = {
+                url = "https://chowdhurymills.apps.grok.bot"
+                scope.launch {
+                    store.setBaseUrl(url)
+                    store.clearSession()
                     saved = true
                 }
             },
@@ -117,11 +138,11 @@ fun StaffPlaceholderScreen(
     MillScaffold(
         eyebrow = "People",
         title = "Staff",
-        lede = "Staff and role editing stays on the web desk for this first Android slice. Sign in as Admin on the web app to add people and permissions.",
+        lede = "Staff, roles, shop, and settings stay on the web desk. Sign in as Admin at https://chowdhurymills.apps.grok.bot to manage people and permissions.",
         navLabels = navItemsFor(staff, onNavigate),
         onSignOut = onSignOut,
     ) {
-        NoteBanner("Coming next: create staff, reset passwords, and assign role permissions from the phone.")
+        NoteBanner("Coming next on phone: create staff, reset passwords, and assign role permissions.")
         Spacer(Modifier.height(12.dp))
         PrimaryButton(text = "Back to desk", onClick = onBack)
     }

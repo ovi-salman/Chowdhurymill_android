@@ -63,8 +63,8 @@ fun PostingScreen(
                 add(DraftLine(name = receipt, side = "receipt", locked = receipt.isNotBlank()))
                 add(DraftLine(name = payment, side = "payment", locked = payment.isNotBlank()))
             }
-            // A few open search pairs for mobile (full 30 blank pairs are better on web).
-            repeat(6) {
+            // Full chart: 14 named pairs + 30 open search pairs (88 lines), matching web/lib/rows.js.
+            repeat(MillCatalog.openPostingPairs) {
                 add(DraftLine(name = "", side = "receipt", locked = false))
                 add(DraftLine(name = "", side = "payment", locked = false))
             }
@@ -84,7 +84,7 @@ fun PostingScreen(
     MillScaffold(
         eyebrow = "Daily posting",
         title = "Receipts and payments",
-        lede = "Named product lines match the web chart. Six open pairs follow for searched accounts. Leave an amount blank to skip that line.",
+        lede = "Named product lines match the web chart. Thirty open pairs follow for searched accounts. Leave an amount blank to skip that line.",
         navLabels = navItemsFor(staff, onNavigate),
         onSignOut = onSignOut,
     ) {

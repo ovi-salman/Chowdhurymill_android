@@ -116,7 +116,7 @@ fun LoginScreen(
                 Text("Welcome back", style = MaterialTheme.typography.headlineMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "Use your staff ID and the password saved for this app. Set the mill server address if this phone is not on the same machine.",
+                    "Use your staff ID and password from the mill. This build signs in to https://chowdhurymills.apps.grok.bot by default; open Server address only for a private LAN mill.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
