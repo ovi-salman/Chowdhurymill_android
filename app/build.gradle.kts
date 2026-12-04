@@ -21,8 +21,8 @@ android {
         applicationId = "com.chowdhurymills.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 5
+        versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Public hosted mill; Server address screen can still override (e.g. LAN HTTP).
         buildConfigField("String", "DEFAULT_BASE_URL", "\"https://chowdhurymills.apps.grok.bot\"")
