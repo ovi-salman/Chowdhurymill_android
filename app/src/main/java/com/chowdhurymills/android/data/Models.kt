@@ -221,6 +221,98 @@ object MillCatalog {
             title = "Show account details",
             copy = "See every posting on your account and the total still outstanding.",
         ),
+        // Shop — matches web/lib/permissions.js + deskLinks.js on branch server
+        DeskCard(
+            key = "place_order",
+            route = "place_order",
+            kicker = "Sales",
+            title = "Place order",
+            copy = "An SR places an order under their market. It waits for approval.",
+        ),
+        DeskCard(
+            key = "approve_orders",
+            route = "approve_orders",
+            kicker = "Sales",
+            title = "Approve orders",
+            copy = "Approve a waiting order into a final sale, or reject it.",
+        ),
+        DeskCard(
+            key = "final_sales",
+            route = "final_sales",
+            kicker = "Sales",
+            title = "Final sales",
+            copy = "Approved sales with quantities, rates, and returns already taken.",
+        ),
+        DeskCard(
+            key = "sales_report",
+            route = "sales_report",
+            kicker = "Sales",
+            title = "Sales report",
+            copy = "Sales by SR, market, product, and category between two dates.",
+        ),
+        DeskCard(
+            key = "commission",
+            route = "commission",
+            kicker = "Sales",
+            title = "Category commission",
+            copy = "Each category pays a percent of the sale, or a taka amount per carton.",
+        ),
+        DeskCard(
+            key = "purchase",
+            route = "purchase",
+            kicker = "Purchase",
+            title = "Purchase entry",
+            copy = "Record a purchase. The quantity is added to stock.",
+        ),
+        DeskCard(
+            key = "purchase_report",
+            route = "purchases",
+            kicker = "Purchase",
+            title = "Purchase report",
+            copy = "Purchases already saved, with supplier, lines, and total.",
+        ),
+        DeskCard(
+            key = "supplier_ledger",
+            route = "suppliers",
+            kicker = "Purchase",
+            title = "Supplier ledger",
+            copy = "Goods bought from each supplier and the cash already paid.",
+        ),
+        DeskCard(
+            key = "stock",
+            route = "stock",
+            kicker = "Stock",
+            title = "Stock",
+            copy = "Opening, production, total, sales after returns, and closing for a date.",
+        ),
+        DeskCard(
+            key = "stock_current",
+            route = "stock_current",
+            kicker = "Stock",
+            title = "Current stock",
+            copy = "How much of each product is in stock right now.",
+        ),
+        DeskCard(
+            key = "stock_category",
+            route = "stock_category",
+            kicker = "Stock",
+            title = "Category wise stock",
+            copy = "On one date, each product’s quantity and its purchase and sales value.",
+        ),
+        DeskCard(
+            key = "customer_ledger",
+            route = "customer_ledger",
+            kicker = "Reports",
+            title = "Customer ledger",
+            copy = "Each customer’s credit and the old dues already paid.",
+        ),
+        DeskCard(
+            key = "sr_due",
+            route = "sr_due",
+            kicker = "Reports",
+            title = "SR due",
+            copy = "What each SR’s customers still owe, by market.",
+        ),
     )
 
     val adminOnlyStaff = DeskCard(
@@ -228,7 +320,18 @@ object MillCatalog {
         route = "staff",
         kicker = "People",
         title = "Staff",
-        copy = "Add a staff member, set the ID and password, and choose what that role can open.",
+        copy = "Add a staff member, set the ID and password, and choose what that role can open — on the web desk for now.",
+    )
+
+    val settingsPermissionKeys = setOf(
+        "settings_company", "settings_product", "settings_supplier", "settings_category",
+        "settings_unit", "settings_customer", "settings_market", "settings_driver",
+        "settings_transport", "settings_user", "settings_backup",
+    )
+
+    val actionPermissionKeys = setOf(
+        "edit_own_order", "change_commission", "change_order_rate",
+        "edit_sale_commission", "see_order_stock", "pay_supplier",
     )
 
     // Matches web/lib/rows.js named pairs, then open search pairs.
@@ -278,13 +381,15 @@ object MillCatalog {
         }
     }
 
-    /** Shop / settings pages exist on the web `server` branch but are not on the phone yet. */
+    /** Settings (+ staff editing) stay on the web desk for this phone build. */
     fun hasWebOnlyPermissions(staff: Staff): Boolean {
         if (staff.staffType == "Admin") return true
-        return staff.permissions.any { it !in accountPermissionKeys }
+        return staff.permissions.any { it in settingsPermissionKeys }
     }
 
-    private val accountPermissionKeys = deskCards.map { it.key }.toSet()
+    private val phonePermissionKeys = deskCards.map { it.key }.toSet()
+
+    fun phoneCardsFor(staff: Staff): List<DeskCard> = cardsFor(staff)
 
     /** Open search pairs after the named chart — matches web/lib/rows.js (30 blanks → 88 lines). */
     const val openPostingPairs = 30

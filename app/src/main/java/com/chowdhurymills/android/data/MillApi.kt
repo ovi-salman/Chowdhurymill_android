@@ -204,6 +204,144 @@ class MillApi(private val store: SessionStore) {
             .build()
         return execute(request)
     }
+
+    // --- Shop (web server branch) ---
+
+    suspend fun adminHome(): ApiResult<AdminHomeResponse> {
+        val request = requestBuilder("/api/shop/home").get().build()
+        return execute(request)
+    }
+
+    suspend fun shopCatalog(hideStock: Boolean = false): ApiResult<CatalogResponse> {
+        val path = if (hideStock) "/api/shop/catalog?hideStock=1" else "/api/shop/catalog"
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun orderSheet(staffId: String? = null): ApiResult<OrderSheetResponse> {
+        val path = if (staffId.isNullOrBlank()) {
+            "/api/shop/sheet"
+        } else {
+            "/api/shop/sheet?staffId=${staffId.encodeUrl()}"
+        }
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun orders(status: String? = null): ApiResult<OrdersResponse> {
+        val path = when (status) {
+            "pending" -> "/api/shop/orders?status=pending"
+            else -> "/api/shop/orders"
+        }
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun placeOrder(body: PlaceOrderRequest): ApiResult<PlaceOrderResponse> {
+        val payload = json.encodeToString(body)
+        val request = requestBuilder("/api/shop/orders", mutating = true)
+            .post(payload.toRequestBody(mediaType))
+            .build()
+        return execute(request)
+    }
+
+    suspend fun decideOrder(body: ApproveOrderRequest): ApiResult<ApproveOrderResponse> {
+        val payload = json.encodeToString(body)
+        val request = requestBuilder("/api/shop/orders", mutating = true)
+            .patch(payload.toRequestBody(mediaType))
+            .build()
+        return execute(request)
+    }
+
+    suspend fun currentStock(): ApiResult<CurrentStockResponse> {
+        val request = requestBuilder("/api/shop/stock/current").get().build()
+        return execute(request)
+    }
+
+    suspend fun dayStock(date: String): ApiResult<DayStockResponse> {
+        val request = requestBuilder("/api/shop/stock?date=${date.encodeUrl()}").get().build()
+        return execute(request)
+    }
+
+    suspend fun categoryStock(date: String): ApiResult<CategoryStockResponse> {
+        val request = requestBuilder("/api/shop/stock/category?date=${date.encodeUrl()}").get().build()
+        return execute(request)
+    }
+
+    suspend fun sales(from: String? = null, to: String? = null): ApiResult<SalesListResponse> {
+        val params = buildList {
+            if (!from.isNullOrBlank()) add("from=${from.encodeUrl()}")
+            if (!to.isNullOrBlank()) add("to=${to.encodeUrl()}")
+        }.joinToString("&")
+        val path = if (params.isBlank()) "/api/shop/sales" else "/api/shop/sales?$params"
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun salesReport(from: String, to: String): ApiResult<SalesReportResponse> {
+        val request = requestBuilder(
+            "/api/shop/report?from=${from.encodeUrl()}&to=${to.encodeUrl()}",
+        ).get().build()
+        return execute(request)
+    }
+
+    suspend fun purchases(from: String? = null, to: String? = null, search: Boolean = false): ApiResult<PurchasesResponse> {
+        val params = buildList {
+            if (search) add("search=1")
+            if (!from.isNullOrBlank()) add("from=${from.encodeUrl()}")
+            if (!to.isNullOrBlank()) add("to=${to.encodeUrl()}")
+        }.joinToString("&")
+        val path = if (params.isBlank()) "/api/shop/purchases" else "/api/shop/purchases?$params"
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun createPurchase(body: CreatePurchaseRequest): ApiResult<CreatePurchaseResponse> {
+        val payload = json.encodeToString(body)
+        val request = requestBuilder("/api/shop/purchases", mutating = true)
+            .post(payload.toRequestBody(mediaType))
+            .build()
+        return execute(request)
+    }
+
+    suspend fun commission(): ApiResult<CommissionResponse> {
+        val request = requestBuilder("/api/shop/commission").get().build()
+        return execute(request)
+    }
+
+    suspend fun suppliers(supplierId: Long? = null, from: String? = null, to: String? = null): ApiResult<SuppliersResponse> {
+        val params = buildList {
+            if (supplierId != null && supplierId > 0) add("supplierId=$supplierId")
+            if (!from.isNullOrBlank()) add("from=${from.encodeUrl()}")
+            if (!to.isNullOrBlank()) add("to=${to.encodeUrl()}")
+        }.joinToString("&")
+        val path = if (params.isBlank()) "/api/shop/suppliers" else "/api/shop/suppliers?$params"
+        val request = requestBuilder(path).get().build()
+        return execute(request)
+    }
+
+    suspend fun paySupplier(body: SupplierPayRequest): ApiResult<OkResponse> {
+        val payload = json.encodeToString(body)
+        val request = requestBuilder("/api/shop/suppliers", mutating = true)
+            .post(payload.toRequestBody(mediaType))
+            .build()
+        return execute(request)
+    }
+
+    suspend fun customerDues(): ApiResult<CustomersDueResponse> {
+        val request = requestBuilder("/api/shop/reports?kind=customer").get().build()
+        return execute(request)
+    }
+
+    suspend fun customerLedger(customerId: Long): ApiResult<CustomerLedgerResponse> {
+        val request = requestBuilder("/api/shop/reports?kind=customer&customerId=$customerId").get().build()
+        return execute(request)
+    }
+
+    suspend fun srDues(): ApiResult<SrDueResponse> {
+        val request = requestBuilder("/api/shop/reports?kind=sr").get().build()
+        return execute(request)
+    }
 }
 
 sealed class ApiResult<out T> {

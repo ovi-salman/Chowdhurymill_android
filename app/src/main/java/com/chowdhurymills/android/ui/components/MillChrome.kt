@@ -291,8 +291,13 @@ fun SummaryBar(title: String, value: String) {
 }
 
 @Composable
-fun QuietButton(text: String, danger: Boolean = false, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
+fun QuietButton(
+    text: String,
+    danger: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    TextButton(onClick = onClick, enabled = enabled) {
         Text(text, color = if (danger) Danger else Olive, fontWeight = FontWeight.Bold)
     }
 }
