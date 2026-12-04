@@ -871,6 +871,7 @@ fun CustomerLedgerScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignO
     var customers by remember { mutableStateOf(emptyList<com.chowdhurymills.android.data.CustomerDue>()) }
     var total by remember { mutableStateOf(0.0) }
     var selected by remember { mutableStateOf<Long?>(null) }
+    var ledgerLoadToken by remember { mutableStateOf(0) }
     var ledger by remember { mutableStateOf<com.chowdhurymills.android.data.CustomerLedgerResponse?>(null) }
     LaunchedEffect(Unit) {
         when (val result = api.customerDues()) {
@@ -881,10 +882,12 @@ fun CustomerLedgerScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignO
             is ApiResult.Err -> error = result.message
         }
     }
-    // Keyed on selected so a newer tap cancels the previous ledger request.
-    LaunchedEffect(selected) {
+    // selected + load token: newer taps cancel in-flight work; same-row tap retries after failure.
+    LaunchedEffect(selected, ledgerLoadToken) {
         val id = selected ?: return@LaunchedEffect
+        if (ledgerLoadToken == 0) return@LaunchedEffect
         ledger = null
+        error = ""
         when (val result = api.customerLedger(id)) {
             is ApiResult.Ok -> ledger = result.value
             is ApiResult.Err -> error = result.message
@@ -897,7 +900,10 @@ fun CustomerLedgerScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignO
                 "${c.name} · ${c.staffName}: ${formatAmount(c.due)}",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { selected = c.id }
+                    .clickable {
+                        selected = c.id
+                        ledgerLoadToken += 1
+                    }
                     .padding(vertical = 6.dp),
                 fontWeight = if (selected == c.id) FontWeight.Bold else FontWeight.Normal,
                 color = Olive,
