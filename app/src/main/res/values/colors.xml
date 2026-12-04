@@ -3,5 +3,9 @@
     <color name="olive">#1B3328</color>
     <color name="gold">#B8860B</color>
     <color name="paper">#F3EEE4</color>
-    <color name="ic_launcher_background">#1B3328</color>
+    <!-- Launcher / splash: cyan + gold mark on dark (matches brand PNG) -->
+    <color name="brand_dark">#0A0A0C</color>
+    <color name="brand_cyan">#00AEEF</color>
+    <color name="brand_gold">#F5C518</color>
+    <color name="ic_launcher_background">#0A0A0C</color>
 </resources>
