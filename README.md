@@ -19,4 +19,17 @@ The phone talks to the same Next.js API the web app uses (`/api/login`, `/api/me
 
 Install the debug APK from `app/build/outputs/apk/debug/`.
 
+### Release (sideload)
+
+1. Create a local JKS (once) and a gitignored `keystore.properties` from `keystore.properties.example`, **or** set `RELEASE_STORE_FILE` / `RELEASE_STORE_PASSWORD` / `RELEASE_KEY_ALIAS` / `RELEASE_KEY_PASSWORD`.
+2. Run:
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+Signed APK: `app/build/outputs/apk/release/app-release.apk`.
+
+Do not commit `*.jks`, `*.keystore`, or `keystore.properties`. The project release keystore is for phone sideload only — not Play Store App Signing.
+
 Open the web ledger first (see the web repo README), then point this app at that host.
