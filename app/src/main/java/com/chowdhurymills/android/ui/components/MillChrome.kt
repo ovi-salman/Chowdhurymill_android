@@ -81,6 +81,8 @@ fun MillScaffold(
     lede: String? = null,
     navLabels: List<Pair<String, () -> Unit>> = emptyList(),
     onSignOut: (() -> Unit)? = null,
+    /** When false, the page fills remaining space without nested scroll (for LazyColumn content). */
+    scrollable: Boolean = true,
     page: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Paper)) {
@@ -125,7 +127,7 @@ fun MillScaffold(
         Column(
             Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
+                .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(horizontal = 16.dp, vertical = 24.dp),
         ) {
             Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = Gold)
@@ -136,7 +138,13 @@ fun MillScaffold(
                 Text(lede, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(18.dp))
-            page()
+            if (scrollable) {
+                page()
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    page()
+                }
+            }
             Spacer(Modifier.height(28.dp))
             Text(
                 "Chowdhury Mills IT",

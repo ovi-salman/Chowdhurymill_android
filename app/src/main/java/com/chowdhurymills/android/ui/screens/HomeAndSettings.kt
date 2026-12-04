@@ -102,8 +102,9 @@ fun ServerSettingsScreen(
             text = if (saved) "Saved" else "Save address",
             onClick = {
                 scope.launch {
-                    store.setBaseUrl(url)
-                    store.clearSession()
+                    if (store.setBaseUrl(url)) {
+                        store.clearSession()
+                    }
                     saved = true
                 }
             },
@@ -114,8 +115,9 @@ fun ServerSettingsScreen(
             onClick = {
                 url = "https://chowdhurymills.apps.grok.bot"
                 scope.launch {
-                    store.setBaseUrl(url)
-                    store.clearSession()
+                    if (store.setBaseUrl(url)) {
+                        store.clearSession()
+                    }
                     saved = true
                 }
             },
