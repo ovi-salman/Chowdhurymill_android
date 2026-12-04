@@ -221,28 +221,26 @@ fun PlaceOrderScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: 
     var message by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
-    fun reloadSheet() {
-        scope.launch {
-            when (val sheet = api.orderSheet(if (desk) srId.ifBlank { null } else null)) {
-                is ApiResult.Ok -> {
-                    markets = sheet.value.markets
-                    reps = sheet.value.reps
-                    if (marketId != null && markets.none { it.id == marketId }) marketId = null
-                }
-                is ApiResult.Err -> error = sheet.message
-            }
-        }
-    }
+    val canChangeAnyRate = MillCatalog.allows(staff, "change_order_rate")
+    val canEditSelectedRate = selectedProduct?.let { it.srCanChangeRate || canChangeAnyRate } == true
 
     LaunchedEffect(Unit) {
         when (val catalog = api.shopCatalog(hideStock = hideStock)) {
             is ApiResult.Ok -> products = catalog.value.products
             is ApiResult.Err -> error = catalog.message
         }
-        reloadSheet()
     }
-    LaunchedEffect(srId) { if (desk) reloadSheet() }
+    // Keyed on srId so a newer SR selection cancels the previous sheet request.
+    LaunchedEffect(srId) {
+        when (val sheet = api.orderSheet(if (desk) srId.ifBlank { null } else null)) {
+            is ApiResult.Ok -> {
+                markets = sheet.value.markets
+                reps = sheet.value.reps
+                if (marketId != null && markets.none { it.id == marketId }) marketId = null
+            }
+            is ApiResult.Err -> error = sheet.message
+        }
+    }
 
     MillScaffold("Sales", "Place order", "Pick a market and products. The order waits for approval.", navItemsFor(staff, onNavigate), onSignOut) {
         AlertBanner(error)
@@ -317,14 +315,20 @@ fun PlaceOrderScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: 
         Spacer(Modifier.height(8.dp))
         MillTextField(qty, { qty = it }, "Quantity")
         Spacer(Modifier.height(8.dp))
-        MillTextField(price, { price = it }, "Rate")
+        MillTextField(
+            price,
+            { if (canEditSelectedRate) price = it },
+            if (canEditSelectedRate) "Rate" else "Rate (catalog)",
+            readOnly = !canEditSelectedRate,
+        )
         Spacer(Modifier.height(8.dp))
         PrimaryButton(
             text = "Add line",
             onClick = {
                 val product = selectedProduct
                 val q = qty.toDoubleOrNull()
-                val p = price.toDoubleOrNull()
+                val mayEditRate = product != null && (product.srCanChangeRate || canChangeAnyRate)
+                val p = if (mayEditRate) price.toDoubleOrNull() else product?.price
                 if (product == null || q == null || q <= 0 || p == null || p <= 0) {
                     error = "Choose a product, quantity, and rate."
                     return@PrimaryButton
@@ -459,8 +463,9 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                     Text("${line.name}: ${formatAmount(line.quantity)} × ${formatAmount(line.price)}", style = MaterialTheme.typography.bodyMedium)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuietButton("Approve") {
+                    QuietButton("Approve", enabled = !busy) {
                         scope.launch {
+                            if (busy) return@launch
                             busy = true
                             error = ""
                             message = ""
@@ -485,8 +490,12 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                             busy = false
                         }
                     }
-                    QuietButton("Reject", danger = true) {
+                    QuietButton("Reject", danger = true, enabled = !busy) {
                         scope.launch {
+                            if (busy) return@launch
+                            busy = true
+                            error = ""
+                            message = ""
                             when (val result = api.decideOrder(ApproveOrderRequest(id = order.id, action = "reject"))) {
                                 is ApiResult.Ok -> {
                                     message = "Rejected order #${order.id}."
@@ -494,6 +503,7 @@ fun ApproveOrdersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                                 }
                                 is ApiResult.Err -> error = result.message
                             }
+                            busy = false
                         }
                     }
                 }
@@ -684,6 +694,13 @@ fun PurchaseEntryScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
         PrimaryButton("Save purchase", busy = busy, onClick = {
             scope.launch {
                 busy = true
+                error = ""
+                message = ""
+                if (supplier.trim().isBlank() || lines.isEmpty()) {
+                    error = "Enter the supplier and at least one product."
+                    busy = false
+                    return@launch
+                }
                 when (
                     val result = api.createPurchase(
                         CreatePurchaseRequest(date.trim(), supplier.trim(), lines.toList()),
@@ -691,6 +708,7 @@ fun PurchaseEntryScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOu
                 ) {
                     is ApiResult.Ok -> {
                         message = "Saved purchase #${result.value.id}."
+                        error = ""
                         lines.clear()
                     }
                     is ApiResult.Err -> error = result.message
@@ -737,6 +755,7 @@ fun SuppliersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: (
     var payAmount by remember { mutableStateOf("") }
     var payNote by remember { mutableStateOf("") }
     var statement by remember { mutableStateOf<com.chowdhurymills.android.data.SupplierStatement?>(null) }
+    var payBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     fun reloadList() {
         scope.launch {
@@ -749,12 +768,20 @@ fun SuppliersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: (
             }
         }
     }
-    fun reloadStatement() {
-        val id = selected ?: return
+    fun reloadStatement(forId: Long? = selected) {
+        val id = forId ?: return
         scope.launch {
             when (val result = api.suppliers(id, from.trim(), to.trim())) {
-                is ApiResult.Ok -> statement = result.value.statement
-                is ApiResult.Err -> error = result.message
+                is ApiResult.Ok -> {
+                    // Ignore responses that no longer match the selected supplier.
+                    if (selected == id) statement = result.value.statement
+                }
+                is ApiResult.Err -> {
+                    if (selected == id) {
+                        error = result.message
+                        statement = null
+                    }
+                }
             }
         }
     }
@@ -767,7 +794,12 @@ fun SuppliersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: (
                 "${s.name}: due ${formatAmount(s.due)} (bought ${formatAmount(s.purchased)} · paid ${formatAmount(s.paid)})",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { selected = s.id; reloadStatement() }
+                    .clickable {
+                        selected = s.id
+                        statement = null
+                        error = ""
+                        reloadStatement(s.id)
+                    }
                     .padding(vertical = 6.dp),
                 fontWeight = if (selected == s.id) FontWeight.Bold else FontWeight.Normal,
                 color = Olive,
@@ -778,26 +810,37 @@ fun SuppliersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: (
         Spacer(Modifier.height(8.dp))
         MillTextField(to, { to = it }, "To")
         Spacer(Modifier.height(8.dp))
-        PrimaryButton("Load statement", onClick = { reloadStatement() })
+        PrimaryButton("Load statement", onClick = {
+            statement = null
+            reloadStatement()
+        })
         statement?.let { st ->
+            val supplierName = suppliers.firstOrNull { it.id == st.supplierId }?.name
+                ?: "Supplier #${st.supplierId}"
             Spacer(Modifier.height(8.dp))
+            Text(supplierName, fontWeight = FontWeight.SemiBold)
             Text("Opening ${formatAmount(st.opening)} (${st.openingKind}) → closing ${formatAmount(st.closing)} (${st.closingKind})")
             st.rows.forEach { row ->
                 Text("${row.date}: ${row.detail} · bal ${formatAmount(row.balance)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (canPay && selected != null) {
+        val payTarget = statement
+        if (canPay && payTarget != null && payTarget.supplierId == selected) {
             Spacer(Modifier.height(12.dp))
             MillTextField(payAmount, { payAmount = it }, "Payment amount")
             Spacer(Modifier.height(8.dp))
             MillTextField(payNote, { payNote = it }, "Note")
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("Record payment", onClick = {
+            PrimaryButton("Record payment", busy = payBusy, onClick = {
                 scope.launch {
+                    payBusy = true
+                    error = ""
+                    message = ""
                     val amt = payAmount.toDoubleOrNull()
-                    val id = selected
-                    if (id == null || amt == null || amt <= 0) {
+                    val id = payTarget.supplierId
+                    if (amt == null || amt <= 0) {
                         error = "Enter the amount paid."
+                        payBusy = false
                         return@launch
                     }
                     when (
@@ -810,10 +853,11 @@ fun SuppliersScreen(staff: Staff, api: MillApi, onBack: () -> Unit, onSignOut: (
                             payAmount = ""
                             payNote = ""
                             reloadList()
-                            reloadStatement()
+                            reloadStatement(id)
                         }
                         is ApiResult.Err -> error = result.message
                     }
+                    payBusy = false
                 }
             })
         }
