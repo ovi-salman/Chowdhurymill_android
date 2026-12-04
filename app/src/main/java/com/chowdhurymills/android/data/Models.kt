@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Staff(
     val staffId: String = "",
+    val staffName: String = "",
     val staffType: String = "",
     val accountName: String = "",
     val permissions: List<String> = emptyList(),
@@ -276,4 +277,15 @@ object MillCatalog {
             cards
         }
     }
+
+    /** Shop / settings pages exist on the web `server` branch but are not on the phone yet. */
+    fun hasWebOnlyPermissions(staff: Staff): Boolean {
+        if (staff.staffType == "Admin") return true
+        return staff.permissions.any { it !in accountPermissionKeys }
+    }
+
+    private val accountPermissionKeys = deskCards.map { it.key }.toSet()
+
+    /** Open search pairs after the named chart — matches web/lib/rows.js (30 blanks → 88 lines). */
+    const val openPostingPairs = 30
 }

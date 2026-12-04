@@ -21,9 +21,12 @@ class SessionStore(private val context: Context) {
 
     suspend fun baseUrl(): String = baseUrlFlow.first()
 
-    suspend fun setBaseUrl(url: String) {
+    /** Saves the cleaned base URL. Returns true when the host actually changed. */
+    suspend fun setBaseUrl(url: String): Boolean {
         val cleaned = url.trim().trimEnd('/')
+        val previous = baseUrl()
         context.dataStore.edit { it[baseUrlKey] = cleaned }
+        return cleaned != previous
     }
 
     suspend fun sessionCookie(): String =

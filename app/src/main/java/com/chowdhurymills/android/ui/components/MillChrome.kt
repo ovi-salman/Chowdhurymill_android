@@ -81,6 +81,8 @@ fun MillScaffold(
     lede: String? = null,
     navLabels: List<Pair<String, () -> Unit>> = emptyList(),
     onSignOut: (() -> Unit)? = null,
+    /** When false, the page fills remaining space without nested scroll (for LazyColumn content). */
+    scrollable: Boolean = true,
     page: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(Paper)) {
@@ -122,27 +124,39 @@ fun MillScaffold(
                 }
             }
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-        ) {
-            Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = Gold)
-            Spacer(Modifier.height(6.dp))
-            Text(title, style = MaterialTheme.typography.headlineLarge)
-            if (!lede.isNullOrBlank()) {
-                Spacer(Modifier.height(8.dp))
-                Text(lede, style = MaterialTheme.typography.bodyMedium)
+        if (scrollable) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 24.dp),
+            ) {
+                Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = Gold)
+                Spacer(Modifier.height(6.dp))
+                Text(title, style = MaterialTheme.typography.headlineLarge)
+                if (!lede.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(lede, style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(18.dp))
+                page()
+                Spacer(Modifier.height(28.dp))
+                Text(
+                    "Chowdhury Mills IT",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
             }
-            Spacer(Modifier.height(18.dp))
-            page()
-            Spacer(Modifier.height(28.dp))
-            Text(
-                "Chowdhury Mills IT",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.align(Alignment.CenterHorizontally),
-            )
+        } else {
+            // Page owns scrolling (e.g. LazyColumn + IME) so keyboard does not crush the list.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                page()
+            }
         }
     }
 }
